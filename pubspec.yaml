@@ -37,3 +37,4 @@ flutter:
     - assets/models/sawit_resnetv2.tflite
     - assets/models/labels.txt
     - assets/images/
+    - assets/team/

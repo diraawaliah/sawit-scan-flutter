@@ -209,15 +209,16 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _fadeAnimation;
   late Animation<double> _slideAnimation;
 
+  final List<Timer> _timers = [];
   String _statusText = 'Menginisialisasi Engine AI...';
-  double _progressValue = 0.2;
+  double _progressValue = 0.15;
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 900),
+      duration: const Duration(milliseconds: 1400),
     );
 
     _scaleAnimation = Tween<double>(begin: 0.75, end: 1.0).animate(
@@ -237,43 +238,52 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   void _startLoadingSequence() {
-    // Inisialisasi visual yang cepat dan mulus
-    Timer(const Duration(milliseconds: 300), () {
+    // Tampilan splash screen elegan berdurasi ~2.8 detik (2-3 detik)
+    _timers.add(Timer(const Duration(milliseconds: 800), () {
       if (mounted) {
         setState(() {
           _statusText = 'Menyiapkan Model MobileNetV2 & ResNetV2...';
-          _progressValue = 0.60;
+          _progressValue = 0.45;
         });
       }
-    });
+    }));
 
-    Timer(const Duration(milliseconds: 650), () {
+    _timers.add(Timer(const Duration(milliseconds: 1600), () {
       if (mounted) {
         setState(() {
-          _statusText = 'Menghubungkan Database Hasil Panen...';
-          _progressValue = 0.90;
+          _statusText = 'Menghubungkan Database Panen & Kalender...';
+          _progressValue = 0.75;
         });
       }
-    });
+    }));
 
-    Timer(const Duration(milliseconds: 950), () {
+    _timers.add(Timer(const Duration(milliseconds: 2200), () {
+      if (mounted) {
+        setState(() {
+          _statusText = 'Memuat Panduan Standar Mutu TBS...';
+          _progressValue = 0.95;
+        });
+      }
+    }));
+
+    _timers.add(Timer(const Duration(milliseconds: 2550), () {
       if (mounted) {
         setState(() {
           _statusText = 'Siap Digunakan!';
           _progressValue = 1.0;
         });
       }
-    });
+    }));
 
-    // Pindah ke Dashboard utama tanpa delay berlebihan
-    Timer(const Duration(milliseconds: 1200), _navigateToHome);
+    // Pindah ke Dashboard utama setelah ~2.8 detik
+    _timers.add(Timer(const Duration(milliseconds: 2800), _navigateToHome));
   }
 
   void _navigateToHome() {
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 400),
+        transitionDuration: const Duration(milliseconds: 600),
         pageBuilder: (_, __, ___) => const HomePage(),
         transitionsBuilder: (_, anim, __, child) =>
             FadeTransition(opacity: anim, child: child),
@@ -283,6 +293,9 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    for (final t in _timers) {
+      t.cancel();
+    }
     _controller.dispose();
     super.dispose();
   }
@@ -2054,7 +2067,7 @@ class _HarvestGuidePageState extends State<HarvestGuidePage>
         'color': const Color(0xFF2E7D32),
         'ciri':
             'Warna oranye kemerahan mengkilap segar merata. Minimal 5 brondolan lepas alami di piringan (12.5% - 50% buah luar membrondol).',
-        'rendemen': '22% - 26% (PUNCAK OPTIMAL MAKSIMAL)',
+        'rendemen': '22% - 26% (OPTIMAL)',
         'alb': '1.5% - 2.5% (Standar Kualitas Mutu Ekspor CPO SNI)',
         'status':
             'TARGET PANEN UTAMA - Kualitas TBS terbaik Grade A dengan harga jual dan rendemen minyak tertinggi di PKS.',
@@ -2315,23 +2328,73 @@ class _HarvestGuidePageState extends State<HarvestGuidePage>
 }
 
 // ============================================================================
-// 6. BOTTOM SHEET / DIALOG "TENTANG APLIKASI"
+// 6. BOTTOM SHEET / DIALOG "TENTANG APLIKASI & PROFIL TIM"
 // ============================================================================
+class _TeamMember {
+  final String name;
+  final String nim;
+  final String kelas;
+  final String role;
+  final String photoAsset;
+
+  const _TeamMember({
+    required this.name,
+    required this.nim,
+    required this.kelas,
+    required this.role,
+    required this.photoAsset,
+  });
+}
+
 class AboutAppSheet extends StatelessWidget {
   const AboutAppSheet({super.key});
 
+  static const List<_TeamMember> _members = [
+    _TeamMember(
+      name: 'Arino Muharromly Febriyansah',
+      nim: '2403421025',
+      kelas: 'BM 5B',
+      role: 'Data Engineer & Dataset Curation',
+      photoAsset: 'assets/team/arino_sawit.png',
+    ),
+    _TeamMember(
+      name: 'Indira Putri Ayu Awaliah',
+      nim: '2403421010',
+      kelas: 'BM 5B',
+      role: 'Mobile App & Edge-AI',
+      photoAsset: 'assets/team/dira_sawit.png',
+    ),
+    _TeamMember(
+      name: 'Muhammad Syarahil Kadafi',
+      nim: '2403421011',
+      kelas: 'BM 5B',
+      role: 'Quality Assurance & Technical Documentation',
+      photoAsset: 'assets/team/rahil_sawit.png',
+    ),
+    _TeamMember(
+      name: 'Rizka Maulidya Nurrahmah',
+      nim: '2403421035',
+      kelas: 'BM 5B',
+      role: 'AI Model Engineer',
+      photoAsset: 'assets/team/rizka_sawit.png',
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
+    final maxHeight = MediaQuery.of(context).size.height * 0.88;
+
     return Container(
+      constraints: BoxConstraints(maxHeight: maxHeight),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
+      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Handle bar atas
           Center(
             child: Container(
               width: 44,
@@ -2342,93 +2405,133 @@ class AboutAppSheet extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
 
-          // Header Logo & Nama Aplikasi
-          Center(
-            child: Column(
-              children: [
-                const AppLogo(size: 80, showShadow: true),
-                const SizedBox(height: 12),
-                const Text(
-                  'SawitScan',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF1E5631),
+          // Konten yang dapat di-scroll agar tidak overflow
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header Logo & Nama Aplikasi
+                  Center(
+                    child: Column(
+                      children: [
+                        const AppLogo(size: 76, showShadow: true),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'SawitScan',
+                          style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF1E5631),
+                          ),
+                        ),
+                        Text(
+                          'Aplikasi Penilai Kematangan TBS Sawit (v1.2.0)',
+                          style: TextStyle(
+                              fontSize: 12, color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Text(
-                  'Aplikasi Cerdas Penilai Kematangan TBS Sawit (v1.2.0)',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                ),
-              ],
-            ),
-          ),
 
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 8),
+                  const SizedBox(height: 16),
+                  const Divider(),
+                  const SizedBox(height: 8),
 
-          const Text(
-            'Tentang Aplikasi',
-            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'SawitScan dirancang khusus untuk mandor kebun, pemanen, dan pemeriksa mutu (grading) TBS sawit. '
-            'Aplikasi ini memproses citra tandan buah segar menggunakan arsitektur Deep Learning (MobileNetV2 & ResNetV2) '
-            'secara 100% offline langsung pada perangkat Anda tanpa memerlukan koneksi internet di kebun.',
-            style: TextStyle(
-                fontSize: 13, color: Colors.grey.shade800, height: 1.4),
-          ),
-
-          const SizedBox(height: 16),
-
-          const Text(
-            'Fitur Utama:',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          _buildFeatureBullet(Icons.check_circle_outline,
-              'Klasifikasi 3 kelas kematangan TBS (Belum Matang, Matang, Lewat Matang).'),
-          _buildFeatureBullet(Icons.speed,
-              'Pemilihan Model AI Pembanding (MobileNetV2 cepat vs ResNetV2 berfitur dalam).'),
-          _buildFeatureBullet(Icons.calendar_month_outlined,
-              'Kalender tanam & estimasi siklus panen perdana (+30 bulan) dengan dukungan offline.'),
-          _buildFeatureBullet(Icons.location_on_outlined,
-              'Perekaman titik koordinat GPS & nama blok kebun otomatis.'),
-          _buildFeatureBullet(Icons.menu_book_outlined,
-              'Panduan Standar Fraksi PPKS/SNI & Kalkulator Denda Refaksi Pabrik.'),
-          _buildFeatureBullet(Icons.image_outlined,
-              'Dukungan kustomisasi logo aplikasi (letakkan di assets/images/logo.png).'),
-
-          const SizedBox(height: 16),
-
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.shield_outlined,
-                    size: 20, color: Color(0xFF1E5631)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Peringatan Pertanian: Prediksi AI berfungsi sebagai alat bantu pendukung keputusan (decision support). '
-                    'Kondisi pencahayaan dan kebersihan lensa kamera mempengaruhi presisi.',
-                    style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                  // Bagian 1: Tentang Aplikasi
+                  const Text(
+                    'Tentang Aplikasi',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 6),
+                  Text(
+                    'SawitScan dirancang khusus untuk mandor kebun, pemanen, dan pemeriksa mutu (grading) TBS sawit. '
+                    'Aplikasi ini memproses citra (foto) tandan buah sawit menggunakan kecerdasan buatan MobileNetV2 & ResNetV2 '
+                    'secara 100% offline langsung pada perangkat Anda tanpa memerlukan koneksi internet di kebun.',
+                    style: TextStyle(
+                        fontSize: 13, color: Colors.grey.shade800, height: 1.4),
+                  ),
+
+                  const SizedBox(height: 14),
+
+                  const Text(
+                    'Fitur Utama:',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 6),
+                  _buildFeatureBullet(Icons.check_circle_outline,
+                      'Klasifikasi 3 kelas kematangan TBS (Belum Matang, Matang, Lewat Matang).'),
+                  _buildFeatureBullet(Icons.speed,
+                      'Pemilihan Model AI Pembanding (MobileNetV2 cepat vs ResNetV2 scan mendalam).'),
+                  _buildFeatureBullet(Icons.calendar_month_outlined,
+                      'Kalender tanam & estimasi jadwal panen.'),
+                  _buildFeatureBullet(Icons.location_on_outlined,
+                      'Pelabelan blok kebun untuk titik lokasi panen.'),
+                  _buildFeatureBullet(Icons.menu_book_outlined,
+                      'Panduan Standar Fraksi PPKS/SNI & Kalkulator Refaksi Pabrik.'),
+
+                  const SizedBox(height: 18),
+                  const Divider(),
+                  const SizedBox(height: 10),
+
+                  // Bagian 2: Profil Tim Pembuat (4 Anggota)
+                  Row(
+                    children: const [
+                      Icon(Icons.groups_rounded,
+                          size: 20, color: Color(0xFF1E5631)),
+                      SizedBox(width: 8),
+                      Text(
+                        'Tim Pengembang Aplikasi',
+                        style: TextStyle(
+                            fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Teknik Elektro • Broadband Multimedia PNJ',
+                    style:
+                        TextStyle(fontSize: 11.5, color: Colors.grey.shade600),
+                  ),
+                  const SizedBox(height: 10),
+
+                  ..._members.map(_buildMemberCard),
+
+                  const SizedBox(height: 10),
+
+                  // Peringatan Pertanian
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.shield_outlined,
+                            size: 20, color: Color(0xFF1E5631)),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Peringatan Pertanian: Prediksi AI berfungsi sebagai alat bantu pendukung keputusan (decision support). '
+                            'Kondisi pencahayaan dan kebersihan lensa kamera mempengaruhi hasil scan.',
+                            style: TextStyle(
+                                fontSize: 11, color: Colors.grey.shade700),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
+          // Tombol Tutup tetap diam di bawah
           SizedBox(
             width: double.infinity,
             child: FilledButton(
@@ -2439,6 +2542,77 @@ class AboutAppSheet extends StatelessWidget {
               ),
               onPressed: () => Navigator.pop(context),
               child: const Text('Tutup'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMemberCard(_TeamMember member) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F9F7),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: const Color(0xFF1E5631).withValues(alpha: 0.2),
+        ),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(18),
+            child: SizedBox(
+              width: 36,
+              height: 36,
+              child: Image.asset(
+                member.photoAsset,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => Container(
+                  color: const Color(0xFF1E5631).withValues(alpha: 0.12),
+                  child: const Icon(
+                    Icons.person_rounded,
+                    size: 20,
+                    color: Color(0xFF1E5631),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  member.name,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'NIM: ${member.nim}  •  Kelas: ${member.kelas}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  member.role,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF1E5631),
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
         ],

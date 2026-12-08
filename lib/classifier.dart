@@ -41,7 +41,8 @@ const List<ModelInfo> kAvailableModels = [
     name: 'MobileNetV2',
     assetPath: 'assets/models/sawit_mobilenetv2.tflite',
     architecture: 'Inverted Residuals + Linear Bottlenecks',
-    description: 'Model efisien (~3.5M params). Cepat, hemat daya baterai, ideal untuk pemindaian di lapangan.',
+    description:
+        'Pilih model ini untuk scan yang lebih hemat daya dan cepat. Tetap akurat.',
     latencyBadge: '~15-25 ms (Super Ringan)',
     inputSize: 224,
   ),
@@ -50,7 +51,8 @@ const List<ModelInfo> kAvailableModels = [
     name: 'ResNetV2',
     assetPath: 'assets/models/sawit_resnetv2.tflite',
     architecture: 'Deep Residual Network (Identity Mappings)',
-    description: 'Model berbobot ekstra (~25.6M params). Analisis tekstur serat & gradasi warna brondolan lebih dalam.',
+    description:
+        'Pilih model ini untuk scan yang lebih dalam dan menyeluruh. Lebih akurat.',
     latencyBadge: '~45-65 ms (Fitur Mendalam)',
     inputSize: 224,
   ),
@@ -165,12 +167,22 @@ class Classifier {
         width: _size, height: _size);
     final warnings = _quality(im);
 
-    // Normalisasi: piksel ke rentang [-1, 1].
+    final isMobileNet = _currentModel.id == 'mobilenet_v2';
+
+    // MobileNetV2 sudah memiliki layer Rescaling([0,255] -> [-1,1]) di dalam .tflite,
+    // sedangkan ResNetV2 membutuhkan normalisasi [-1, 1] dari sisi Flutter.
     final input = [
       List.generate(
         _size,
         (y) => List.generate(_size, (x) {
           final p = im.getPixel(x, y);
+          if (isMobileNet) {
+            return [
+              p.r.toDouble(),
+              p.g.toDouble(),
+              p.b.toDouble(),
+            ];
+          }
           return [
             (p.r / 127.5) - 1.0,
             (p.g / 127.5) - 1.0,
@@ -256,13 +268,16 @@ class Classifier {
 
     final out = <String>[];
     if (mean < 60) {
-      out.add('Foto terlalu gelap. Cari cahaya lebih terang atau nyalakan senter.');
+      out.add(
+          'Foto terlalu gelap. Cari cahaya lebih terang atau nyalakan senter.');
     }
     if (mean > 210) {
-      out.add('Foto terlalu terang/silau. Hindari sinar matahari langsung ke kamera.');
+      out.add(
+          'Foto terlalu terang/silau. Hindari sinar matahari langsung ke kamera.');
     }
     if (variance < 30) {
-      out.add('Foto tampak buram atau terlalu jauh. Dekatkan dan tahan kamera stabil.');
+      out.add(
+          'Foto tampak buram atau terlalu jauh. Dekatkan dan tahan kamera stabil.');
     }
     return out;
   }
